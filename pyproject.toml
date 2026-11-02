@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "graig-governance"
+version = "0.1.0"
+description = "Governance layer for autonomous LLM agents: risk tiers, expiring approvals, a hash-chained audit ledger and evidence-backed memory."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Tumiso Graig Ramaboya" }]
+keywords = ["llm", "agents", "ai-governance", "audit", "provenance"]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+graig-gov = "graig_governance.cli:main"
+
+[project.urls]
+Audit = "https://github.com/tumisograig/ai-agent-governance-audit"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
