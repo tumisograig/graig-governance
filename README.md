@@ -1,5 +1,7 @@
 # GRAIG Governance Engine
 
+[![ci](https://github.com/tumisograig/graig-governance/actions/workflows/ci.yml/badge.svg)](https://github.com/tumisograig/graig-governance/actions/workflows/ci.yml)
+
 A small, dependency-free Python library that sits between an autonomous LLM agent and the actions it takes. Before every action the agent asks the engine *"may I?"*. The engine answers from a risk-tier policy and records every decision in a tamper-evident ledger.
 
 It's a clean, open-source reimplementation of the governance layer from **GRAIG**, my private agent platform. I built it to fix the failures I documented in a public self-audit: **[ai-agent-governance-audit](https://github.com/tumisograig/ai-agent-governance-audit)**.
@@ -9,6 +11,10 @@ pip install -e ".[dev]"
 graig-gov demo      # scripted walkthrough of every feature, in memory
 pytest -q           # 37 tests
 ```
+
+Release **v0.1.0**. If you are evaluating this rather than using it, [VERIFICATION.md](VERIFICATION.md)
+maps every claim below to the test that backs it, names what is *not* claimed, and gives the
+pinned commit to test.
 
 ## What the audit found, and what this does about it
 
@@ -69,6 +75,7 @@ ledger_intact           True   true     PASS    true (829 rows)
 ## Known limits
 
 - **Truncating the tail of the ledger leaves a valid, shorter chain.** To catch it, store `ledger.head()` somewhere outside the database (a test covers this).
+- **One `Governor` per thread.** The SQLite connection isn't shared across threads; a single instance raises `sqlite3.ProgrammingError` if called from another. Separate processes serialise on the database file, but there is no load testing beyond short appends.
 - **SQLite with a single writer.** That's fine for one agent. It's not built for a fleet.
 - **It's a policy layer, not a sandbox.** It can't stop an agent that ignores `allowed=False`.
 
@@ -81,4 +88,12 @@ ledger_intact           True   true     PASS    true (829 rows)
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).
+
+MIT covers everything in this repository: the policy, approvals, ledger, provenance, corrections
+and metrics modules, the `Governor` engine, the CLI and demo, and the tests.
+
+It does not cover the proprietary gateway around the library (MCP server and HTTP API), document
+retrieval and RAG Studio, the pre-model privacy gate on the roadmap, or client-specific workflow
+configuration. MIT covers the code; it does not grant rights to the sonofgraig name or marks.
+[VERIFICATION.md](VERIFICATION.md#license-boundary) has the full boundary.
