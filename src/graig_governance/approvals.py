@@ -101,7 +101,12 @@ class Approvals:
             self.ledger.append(
                 actor,
                 "approval.requested",
-                {"approval_id": approval_id, "action": action, "expires_at": now + ttl},
+                {
+                    "approval_id": approval_id,
+                    "action": action,
+                    "payload": payload or {},
+                    "expires_at": now + ttl,
+                },
             )
         return self.get(approval_id)
 

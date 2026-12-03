@@ -26,6 +26,13 @@ def test_late_approval_cannot_revive_an_expired_request(gov, clock):
         gov.approvals.approve(a.id, by="owner")
 
 
+def test_approval_request_records_its_payload_on_the_ledger(gov):
+    gov.approvals.request("payment.send", {"amount_zar": 450, "to": "supplier"})
+    entry = gov.ledger.entries("approval.requested")[0]
+    assert entry.payload["payload"] == {"amount_zar": 450, "to": "supplier"}
+    assert gov.ledger.verify().ok
+
+
 def test_cannot_decide_twice(gov):
     a = gov.approvals.request("payment.send")
     gov.approvals.reject(a.id, by="owner")

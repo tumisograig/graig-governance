@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "graig-governance"
-version = "0.1.0"
+version = "0.1.1"
 description = "Governance layer for autonomous LLM agents: risk tiers, expiring approvals, a hash-chained audit ledger and evidence-backed memory."
 readme = "README.md"
 requires-python = ">=3.11"

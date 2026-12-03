@@ -31,6 +31,8 @@ class Rule:
     tier: Tier
     reason: str = ""
     id: int | None = None  # set for rules stored in the database
+    requires: tuple[str, ...] = ()  # facts that must be believed before the action may run
+    subject_key: str = ""  # payload key that names the subject the facts are about
 
 
 @dataclass(frozen=True)

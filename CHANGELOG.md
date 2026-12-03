@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.1.1 — unreleased
+
+- **Required facts are checked in the policy decision.** A `Rule` can name the facts that must
+  be believed before its action runs (`requires=`, with `subject_key=` naming the payload key
+  that holds the case). If any is missing or retracted, `propose()` refuses with `BLOCK`, whoever
+  the caller is. `resume()` rechecks the facts, so an approved request cannot skip the check.
+  Rules added through `add_rule()` (corrections) carry no requirements.
+- **`approval.requested` records the request payload**, so the ledger entry alone shows what was
+  asked, as `action.allowed` and `action.blocked` already did. Entries are append-only, so a
+  payload that holds personal data stays on the ledger; keep personal data out of payloads.
+
 ## v0.1.0 — 2026-11-02
 
 First public release. A dependency-free governance layer between an autonomous agent and the

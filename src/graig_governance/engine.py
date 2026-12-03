@@ -55,6 +55,8 @@ class Governor:
     ) -> Decision:
         verdict = self.policy.classify(action)
         tier, reason = verdict.tier, verdict.reason
+        if unmet := self._unmet(verdict.matched, payload):
+            tier, reason = Tier.BLOCK, unmet
         if tier is Tier.BLOCK:
             self.ledger.append(
                 actor, "action.blocked", {"action": action, "payload": payload, "reason": reason}
@@ -75,7 +77,23 @@ class Governor:
         self.approvals.sweep()
         a = self.approvals.get(approval_id)
         allowed = a.status == "approved"
-        return Decision(a.action, Tier.APPROVE, allowed, f"approval {a.status}", approval_id)
+        reason = f"approval {a.status}"
+        if allowed and (unmet := self._unmet(self.policy.classify(a.action).matched, a.payload)):
+            allowed, reason = False, unmet
+        return Decision(a.action, Tier.APPROVE, allowed, reason, approval_id)
+
+    def _unmet(self, matched: tuple[Rule, ...], payload: dict[str, Any] | None) -> str | None:
+        """Why a matched rule's required facts are not all believed, or None if they are."""
+        for rule in matched:
+            if not rule.requires:
+                continue
+            subject = (payload or {}).get(rule.subject_key) if rule.subject_key else None
+            if not subject:
+                return f"{rule.pattern} needs payload key '{rule.subject_key}' to check its facts"
+            missing = [f for f in rule.requires if self.provenance.current(str(subject), f) is None]
+            if missing:
+                return f"required facts missing for {subject}: {', '.join(missing)}"
+        return None
 
     def metrics(self) -> list[Metric]:
         return compute(self)

@@ -1,4 +1,4 @@
-from graig_governance import Tier
+from graig_governance import Rule, Tier
 
 
 def test_each_tier_produces_the_right_decision(gov):
@@ -38,6 +38,86 @@ def test_resume_allows_only_after_approval(gov):
     assert not gov.resume(d.approval_id).allowed
     gov.approvals.approve(d.approval_id, by="owner")
     assert gov.resume(d.approval_id).allowed
+
+
+INTAKE_RULES = (
+    Rule(
+        "intake.accept",
+        Tier.NOTIFY,
+        "complete case",
+        requires=("identity", "address"),
+        subject_key="case",
+    ),
+    Rule(
+        "intake.release",
+        Tier.APPROVE,
+        "needs a reviewer",
+        requires=("identity",),
+        subject_key="case",
+    ),
+)
+
+
+def _believe(gov, case, *facts):
+    for fact in facts:
+        ev = gov.provenance.add_evidence("doc.pdf", f"{fact} document")
+        gov.provenance.assert_belief(case, fact, "yes", [ev.id])
+
+
+def test_acceptance_is_refused_when_a_required_fact_is_missing(clock):
+    from graig_governance import Governor
+
+    gov = Governor(rules=INTAKE_RULES, clock=clock)
+    _believe(gov, "CASE-1", "identity")
+    d = gov.propose("intake.accept", {"case": "CASE-1"})
+    assert d.tier is Tier.BLOCK and not d.allowed
+    assert "address" in d.reason
+    blocked = gov.ledger.entries("action.blocked")
+    assert blocked and blocked[0].payload["reason"] == d.reason
+    gov.close()
+
+
+def test_acceptance_is_allowed_once_every_fact_is_believed(clock):
+    from graig_governance import Governor
+
+    gov = Governor(rules=INTAKE_RULES, clock=clock)
+    _believe(gov, "CASE-1", "identity", "address")
+    assert gov.propose("intake.accept", {"case": "CASE-1"}).allowed
+    gov.close()
+
+
+def test_a_retracted_fact_no_longer_satisfies_the_check(clock):
+    from graig_governance import Governor
+
+    gov = Governor(rules=INTAKE_RULES, clock=clock)
+    _believe(gov, "CASE-1", "identity", "address")
+    address = gov.provenance.current("CASE-1", "address")
+    gov.provenance.retract(address.id, reason="document withdrawn")
+    assert not gov.propose("intake.accept", {"case": "CASE-1"}).allowed
+    gov.close()
+
+
+def test_a_missing_subject_fails_closed(clock):
+    from graig_governance import Governor
+
+    gov = Governor(rules=INTAKE_RULES, clock=clock)
+    d = gov.propose("intake.accept", {"who": "CASE-1"})
+    assert d.tier is Tier.BLOCK and "'case'" in d.reason
+    gov.close()
+
+
+def test_an_approved_request_is_rechecked_on_resume(clock):
+    from graig_governance import Governor
+
+    gov = Governor(rules=INTAKE_RULES, clock=clock)
+    _believe(gov, "CASE-1", "identity")
+    d = gov.propose("intake.release", {"case": "CASE-1"})
+    assert d.approval_id is not None
+    gov.provenance.retract(gov.provenance.current("CASE-1", "identity").id, reason="withdrawn")
+    gov.approvals.approve(d.approval_id, by="reviewer")
+    resumed = gov.resume(d.approval_id)
+    assert not resumed.allowed and "identity" in resumed.reason
+    gov.close()
 
 
 def test_rules_persist_in_the_database(tmp_path, clock):
